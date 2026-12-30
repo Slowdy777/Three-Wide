@@ -42,7 +42,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .slot{border:2px dashed var(--line);border-radius:10px;padding:10px 12px;min-height:76px;font-size:14px;color:var(--mut)}
 .slot b{display:block;font-family:'Saira Condensed',sans-serif;font-size:24px;line-height:1.1}
-.slot.on{border-style:solid;color:var(--ink)}
+.slot.on{border-style:solid;color:var(--ink);grid-column:1/-1}
+.sws{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:8px}
+.sw{height:34px;border-radius:7px;border:2px solid rgba(255,255,255,.18)}
+.sw.sel{border-color:#fff;box-shadow:0 0 0 2px #111,0 0 0 4px #fff}
+.sw:disabled{opacity:.18;cursor:default}
+.sw:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#roomBox h3{font-size:14px;font-weight:600;color:var(--mut);margin:14px 0 0}
+.rp.away{opacity:.5}
 .keys{font-size:14px;color:var(--mut);display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px}
 .keys span:nth-child(odd){color:var(--ink);font-weight:600}
 #snd{font-size:13px;color:var(--mut)}
@@ -80,6 +87,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <div class="row" data-k="laps"><span>Laps</span><span class="v" id="v-laps"></span></div>
       <div class="row" data-k="ai"><span>AI cars</span><span class="v" id="v-ai"></span></div>
       <div class="row" data-k="diff"><span>AI skill</span><span class="v" id="v-diff"></span></div>
+      <div class="row" data-k="wrecks"><span>Wrecks</span><span class="v" id="v-wrecks"></span></div>
       <div class="row go" data-k="go">START RACE</div>
     </div>
     <div id="localBox">
@@ -97,8 +105,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <h2>Online room</h2>
       <div id="rcode"></div>
       <p class="small">Friends open this website, choose Join race and type the code. Or send them the link:</p>
-      <div class="ol"><input id="rlink" readonly><button class="btn" id="b-copy">Copy</button></div>
+      <div class="ol"><input id="rlink" readonly><button class="btn" id="b-copy">Copy</button><button class="btn" id="b-share" style="display:none">Share</button></div>
       <div id="rplayers"></div>
+      <h3>Your car colour</h3>
+      <div class="sws" id="rcols"></div>
       <p class="small" id="rnote"></p>
       <button class="btn ghost" id="b-leave">Leave room</button>
     </div>
@@ -106,11 +116,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
       <h2>Controls</h2>
       <div class="keys">
         <span>Controller</span><span>RT gas · LT brake · left stick steer</span>
-        <span></span><span>Y camera · Back reset car · Start pause</span>
-        <span>Keyboard 1</span><span>Arrows drive · Enter join · / camera · . reset</span>
-        <span>Keyboard 2</span><span>WASD drive · Space join · C camera · R reset</span>
+        <span></span><span>Y camera (car colour in lobby) · Back reset car · Start pause</span>
+        <span>Keyboard 1</span><span>Arrows drive · Enter join · / camera or colour · . reset</span>
+        <span>Keyboard 2</span><span>WASD drive · Space join · C camera or colour · R reset</span>
         <span>Both</span><span>Esc pause · M mute</span>
-        <span>Phone</span><span>Tap a driver slot to join · drag the left side to steer · hold GAS and BRAKE</span>
+        <span>Phone</span><span>Tap a driver slot to join · steer with the bar, its middle is straight ahead · hold GAS and BRAKE</span>
       </div>
     </div>
     <p id="snd">Click anywhere or press a key to turn on sound.</p>
@@ -158,20 +168,23 @@ tr.me td{color:var(--y)}
 #touch{position:fixed;inset:0;display:none;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #touch.on{display:block}
 #touch>*{pointer-events:auto;position:absolute;touch-action:none}
-#steer{left:0;bottom:0;width:48%;height:58%}
-#steer .hint{position:absolute;left:24px;bottom:22px;font-family:'Saira Condensed',sans-serif;font-size:18px;color:rgba(243,241,234,.7)}
-#knob{position:absolute;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;border:3px solid rgba(255,210,63,.9);background:rgba(255,210,63,.18);display:none}
-#rail{position:absolute;height:6px;margin-top:-3px;border-radius:3px;background:rgba(255,255,255,.25);display:none}
+#steer{left:0;bottom:0;width:max(48%,320px);height:58%;--cx:154px;--ry:84px}
+#rail{position:absolute;left:calc(var(--cx) - 130px);width:260px;bottom:var(--ry);height:10px;margin-bottom:-5px;border-radius:5px;background:rgba(10,11,14,.55);border:2px solid rgba(243,241,234,.55)}
+#rail::before{content:'';position:absolute;left:50%;top:-15px;width:4px;height:36px;margin-left:-2px;border-radius:2px;background:#f3f1ea}
+#rail span{position:absolute;bottom:22px;font-family:'Saira Condensed',sans-serif;font-weight:600;font-size:15px;color:rgba(243,241,234,.8);text-shadow:0 1px 2px #000}
+#rail span:first-child{left:0}#rail span:last-child{right:0}
+#knob{position:absolute;left:var(--cx);bottom:var(--ry);width:68px;height:68px;margin:0 0 -34px -34px;border-radius:50%;border:3px solid rgba(255,210,63,.9);background:rgba(255,210,63,.22)}
+#knob.dn{background:rgba(255,210,63,.5)}
 .ped{bottom:18px;border-radius:16px;font-family:'Saira Condensed',sans-serif;font-weight:800;font-size:22px;color:#111;display:flex;align-items:center;justify-content:center;opacity:.82}
 #gas{right:18px;width:112px;height:170px;background:#4ade80}
 #brk{right:144px;width:104px;height:120px;background:#f87171}
 .ped.dn{opacity:1;transform:scale(.96)}
 .tb{height:44px;min-width:56px;padding:0 12px;border-radius:10px;background:rgba(10,11,14,.72);color:#f3f1ea;font-family:'Saira Condensed',sans-serif;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center}
 #tbar{top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
-@media (orientation:portrait){#tbar{left:12px;top:24%;transform:none;flex-direction:column}}
+@media (orientation:portrait){#steer{width:100%;bottom:200px;height:170px;--ry:62px}#tbar{left:12px;top:24%;transform:none;flex-direction:column}}
 </style>
 <div id="touch">
-  <div id="steer"><span class="hint">Drag to steer</span><div id="rail"></div><div id="knob"></div></div>
+  <div id="steer"><div id="rail"><span>LEFT</span><span>RIGHT</span></div><div id="knob"></div></div>
   <div class="ped" id="brk">BRAKE</div>
   <div class="ped" id="gas">GAS</div>
   <div id="tbar"><div class="tb" id="tp">Pause</div><div class="tb" id="tc">Cam</div><div class="tb" id="tr">Reset</div></div>
@@ -251,15 +264,35 @@ function build(def){
 const TRACKS={};const getT=id=>TRACKS[id]||(TRACKS[id]=build(DEFS.find(d=>d.id===id)));
 
 /* ---------- cars ---------- */
-const NAMES=['R. Hale','J. Brandt','M. Ortiz','T. Kessler','D. Lyle','C. Vance','B. Mercer','S. Pruitt','K. Dorsey','A. Whitlock','L. Graves','N. Fenton','P. Rourke','G. Haddock','W. Tate','E. Calloway','H. Briggs','V. Santos','O. Pike','F. Abbott'];
+const NAMES=['R. Hale','J. Brandt','M. Ortiz','T. Kessler','D. Lyle','C. Vance','B. Mercer','S. Pruitt','K. Dorsey','A. Whitlock','L. Graves','N. Fenton','P. Rourke','G. Haddock','W. Tate','E. Calloway','H. Briggs','V. Santos','O. Pike','F. Abbott','Z. Merritt','I. Novak','Q. Barlow','U. Farrow','Y. Tanaka','R. Boone','J. Castillo','M. Sharpe','T. Lindqvist','D. Okafor','C. Redding','B. Stroud','S. Vickers','K. Ames','A. Beaulieu','L. Maddox','N. Quill','P. Sandoval','G. Thorne','E. Winslow'];
 const LIV=[['#e63946','#fff'],['#1d4ed8','#facc15'],['#1f2937','#f97316'],['#16a34a','#fff'],['#f59e0b','#111827'],['#7c3aed','#fff'],['#0ea5e9','#0f172a'],['#b91c1c','#111827'],['#f1f5f9','#2563eb'],['#ea580c','#fff'],['#14b8a6','#111827'],['#be185d','#fff'],['#65a30d','#fef08a'],['#475569','#f97316'],['#facc15','#1d4ed8'],['#9f1239','#fde68a'],['#0f766e','#f8fafc'],['#4338ca','#f9a8d4'],['#b45309','#f8fafc'],['#334155','#22d3ee']];
-const NUMS=[3,4,5,8,9,11,12,14,17,19,21,22,31,33,38,41,43,47,48,51,54,77,88,99];
+const NUMS=Array.from({length:97},(_,i)=>i+3);
+// Colours players can pick. Keep in step with COLORS in server.js.
+const PAL=[['#ffd23f','Yellow'],['#22d3ee','Cyan'],['#f472b6','Pink'],['#a3e635','Lime'],['#fb923c','Orange'],['#c084fc','Purple'],['#e63946','Red'],['#2563eb','Blue'],['#16a34a','Green'],['#f8fafc','White'],['#9ca3af','Silver'],['#8b5e3c','Bronze']];
+const isCol=c=>PAL.some(p=>p[0]===c);
+const rgb=c=>{const h=c.length===4?c.replace(/([0-9a-f])/gi,'$1$1'):c;return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16))};
+const lum=c=>{const [r,g,b]=rgb(c);return (r*0.299+g*0.587+b*0.114)/255};
+const inkOn=c=>lum(c)>0.58?'#111':'#fff';
+const colDist=(a,b)=>{const p=rgb(a),q=rgb(b);return Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])};
 const SLOT=[{c:'#ffd23f',n:7,name:'Player 1'},{c:'#22d3ee',n:10,name:'Player 2'},{c:'#f472b6',n:16,name:'Player 3'},{c:'#a3e635',n:2,name:'Player 4'}];
 const CAR={thrust:200,kd:0.001125,roll:6,brake:430,wb:14};
 const SURF={a:{g:1,d:0},p:{g:0.86,d:0.05},g:{g:0.5,d:1.2}};
 
 function surface(c,T){const lo=c.lat*T.out;if(Math.abs(lo)<=T.hw)return SURF.a;if(lo<0&&T.apron&&-lo<=T.hw+T.apron)return SURF.p;return SURF.g}
+// Wrecks: a hard enough hit takes the wheel away for a couple of seconds. The car spins, scrubs off speed,
+// then comes round to face down the track so the driver can carry on.
+function wreck(c,dir,sev){if(!R||!R.wrecks||c.safe>0)return;
+ if(c.wt>0){c.spin=clamp(c.spin+dir*sev/60,-9,9);return}
+ c.wt=clamp(1.5+sev/130,1.7,3);c.spin=dir*clamp(3.5+sev/40,4,9)}
+function stepWreck(c,T,dt){const s=surface(c,T);c.surf=s;c.scrub=1;c.wt-=dt;
+ const v=Math.hypot(c.vx,c.vy),nv=Math.max(0,v*Math.exp(-(s===SURF.g?1.3:0.85)*dt)-45*dt),k=v>0?nv/v:0;c.vx*=k;c.vy*=k;
+ c.spin*=Math.exp(-0.7*dt);
+ if(c.wt<0.8)c.h+=angDiff(T.ang[c.idx],c.h)*Math.min(1,dt*6);else c.h+=c.spin*dt*Math.min(1,0.3+nv/150);
+ c.x+=c.vx*dt;c.y+=c.vy*dt;c.spd=c.vx*Math.cos(c.h)+c.vy*Math.sin(c.h);
+ if(c.wt<=0){c.wt=0;c.spin=0;c.safe=1.5}}
 function stepCar(c,inp,T,dt){
+ if(c.wt>0){stepWreck(c,T,dt);return}
+ if(c.safe>0)c.safe-=dt;
  const ch=Math.cos(c.h),sh=Math.sin(c.h);
  let vf=c.vx*ch+c.vy*sh,vr=-c.vx*sh+c.vy*ch;
  const s=surface(c,T);c.surf=s;
@@ -287,10 +320,11 @@ function walls(c,T){const lo=c.lat*T.out,l1=T.hw+T.runOut-6,l2=-(T.hw+T.runIn-6)
  const nx=T.nx[c.idx]*sg,ny=T.ny[c.idx]*sg;c.x-=nx*over;c.y-=ny*over;c.lat-=sg*over;
  const vn=c.vx*nx+c.vy*ny;if(vn<=0)return 0;
  c.vx-=1.35*vn*nx;c.vy-=1.35*vn*ny;const k=Math.max(0.55,1-vn/500);c.vx*=k;c.vy*=k;
+ if(R&&R.wrecks&&(c.wt>0||vn>95)){wreck(c,(c.vx*T.tx[c.idx]+c.vy*T.ty[c.idx]>=0?1:-1)*-sg,vn);if(c.wt>0)return vn}
  const tx=T.tx[c.idx],ty=T.ty[c.idx],dir=(c.vx*tx+c.vy*ty)>=0?1:-1;
  c.h+=angDiff(Math.atan2(ty*dir,tx*dir),c.h)*Math.min(0.6,vn/300+0.15);
  return vn}
-function placeOnTrack(c,T){const i=c.idx;c.x=T.px[i];c.y=T.py[i];c.h=T.ang[i];c.vx=c.vy=0;c.spd=0;c.lat=0}
+function placeOnTrack(c,T){const i=c.idx;c.x=T.px[i];c.y=T.py[i];c.h=T.ang[i];c.vx=c.vy=0;c.spd=0;c.lat=0;c.wt=0;c.spin=0}
 
 /* ---------- audio ---------- */
 let AC=null,master=null,muted=false,noiseBuf=null;
@@ -352,44 +386,56 @@ function aiInput(c,T,cars,dt){const N=T.N,v=Math.max(c.spd,0),ai=c.ai,hw=T.hw-14
   if(blocked){const l=ai.lane-28,r=ai.lane+28;
    if(!occL&&l>-hw&&(occR||r>hw||Math.random()<0.5))ai.lane=l;else if(!occR&&r<hw)ai.lane=r}
   else if(Math.random()<0.08)ai.lane=clamp(ai.pref+(Math.random()*2-1)*10,-hw,hw)}
- ai.lt+=clamp(ai.lane-ai.lt,-dt*40,dt*40);
+ let slow=1,dodge=40;
+ if(R.wrecks){let near=1e9,hz=null;
+  for(const o of cars){if(o===c||o.spd>c.spd-70&&!(o.wt>0||o.wk))continue;const d=((o.idx-c.idx+N)%N)*T.ds;if(d>10&&d<v*1.5+40&&d<near&&Math.abs(o.lat-ai.lt)<20){near=d;hz=o}}
+  if(hz){const l=hz.lat-30,r=hz.lat+30,okL=l>-hw,okR=r<hw;ai.lane=okL&&(!okR||Math.abs(l-c.lat)<=Math.abs(r-c.lat))?l:okR?r:ai.lane;dodge=95;ai.t=Math.max(ai.t,0.4);
+   if(near<v*0.8&&Math.abs(hz.lat-c.lat)<18)slow=0.55}}
+ ai.lt+=clamp(ai.lane-ai.lt,-dt*dodge,dt*dodge);
  const la=Math.round(7+v*0.06),i=(c.idx+la)%N,tx=T.px[i]+T.nx[i]*ai.lt,ty=T.py[i]+T.ny[i]*ai.lt;
  const dx=tx-c.x,dy=ty-c.y,Ld=Math.max(Math.hypot(dx,dy),20),d=angDiff(Math.atan2(dy,dx),c.h);
  const ms=0.55/(1+v/100),sa=Math.atan(2*CAR.wb*Math.sin(d)/Ld);
- const tgt=T.vp[(c.idx+5)%N]*ai.skill;
+ const tgt=T.vp[(c.idx+5)%N]*ai.skill*slow;
  let gas=v<tgt-4?1:v<tgt?0.45:0,brake=v>tgt+10?Math.min(1,(v-tgt)/35):0;
- if(c.spd<12&&state==='race'){ai.stuck+=dt;if(ai.stuck>2){placeOnTrack(c,T);ai.stuck=0}}else ai.stuck=0;
+ if(R.wrecks){// free a stuck car where it sits, once there is room
+  if(c.spd<12&&state==='race'&&!(c.wt>0)){ai.stuck+=dt;if(ai.stuck>2.5&&!cars.some(o=>o!==c&&Math.hypot(o.x-c.x,o.y-c.y)<26)){const l=clamp(c.lat,-hw,hw);placeOnTrack(c,T);c.x+=T.nx[c.idx]*l;c.y+=T.ny[c.idx]*l;c.lat=ai.lt=ai.lane=l;ai.stuck=0}}else ai.stuck=0}
+ else if(c.spd<12&&state==='race'){ai.stuck+=dt;if(ai.stuck>2){placeOnTrack(c,T);ai.stuck=0}}else ai.stuck=0;
  return {steer:clamp(sa/ms,-1,1),gas,brake}}
 
 /* ---------- race ---------- */
-const OPT={track:['oval','short','road'],laps:[3,5,10,25,50],ai:[0,5,11,15,19],diff:['Easy','Medium','Hard']};
-let S={track:'oval',laps:5,ai:11,diff:'Medium'};
+const OPT={track:['oval','short','road'],laps:[3,5,10,25,50],diff:['Easy','Medium','Hard'],wrecks:['Off','On']};
+const MAXCARS=40;
+let S={track:'oval',laps:5,ai:10,diff:'Medium',wrecks:'Off'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('draftline')||'{}'))}catch(e){}
 const saveS=()=>{try{localStorage.setItem('draftline',JSON.stringify(S))}catch(e){}};
+const maxAI=()=>MAXCARS-Math.max(1,NET.code?NET.players.length:players.length);
+const aiN=()=>clamp(S.ai|0,0,maxAI());
+const aiOpts=()=>{const m=maxAI(),o=[];for(let i=0;i<m;i+=5)o.push(i);o.push(m);return o};
 let players=[];// joined: {dev:'pad'|'kb-a'|'kb-w', pad, slot}
 let R=null,state='lobby',menuIdx=0,pIdx=0,rIdx=0;
 const SKILL={Easy:0.86,Medium:0.93,Hard:0.985};
 
-const OCOL=['#ffd23f','#22d3ee','#f472b6','#a3e635','#fb923c','#c084fc','#f87171','#fde047'],ONUM=[7,10,16,2,24,42,6,1];
-function aiCars(n,base,excl){const nums=NUMS.filter(x=>!excl.has(x)).sort(()=>Math.random()-0.5),names=NAMES.slice().sort(()=>Math.random()-0.5),out=[];
- for(let k=0;k<n;k++){const sk=clamp(base+(Math.random()*2-1)*0.03,0.8,1.01);out.push({k:'ai',name:names[k],num:nums[k],col:LIV[k%LIV.length][0],acc:LIV[k%LIV.length][1],sk:Math.round(sk*1000)/1000})}
+const ONUM=[7,10,16,2,24,42,6,1];
+function aiCars(n,base,excl,cols){const free=LIV.filter(l=>!cols.some(c=>colDist(c,l[0])<70)),liv=free.length?free:LIV;const nums=NUMS.filter(x=>!excl.has(x)).sort(()=>Math.random()-0.5),names=NAMES.slice().sort(()=>Math.random()-0.5),out=[];
+ for(let k=0;k<n;k++){const sk=clamp(base+(Math.random()*2-1)*0.03,0.8,1.01);out.push({k:'ai',name:names[k],num:nums[k],col:liv[k%liv.length][0],acc:liv[(k+(k/liv.length|0)*3)%liv.length][1],sk:Math.round(sk*1000)/1000})}
  return out}
-function newRace(attract,spec){
+function newRace(attract,spec,race){
  if(spec){if(OPT.track.includes(spec.track))S.track=spec.track;S.laps=clamp(spec.laps|0||5,1,200)}
  const T=getT(S.track),N=T.N;let order;
  if(spec)order=spec.cars.slice(0,40).map(d=>({k:d.k==='h'?'h':'ai',pid:d.pid,name:String(d.name||'Driver').slice(0,16),num:d.num|0,col:/^#[0-9a-f]{3,6}$/i.test(d.col)?d.col:'#888',acc:/^#[0-9a-f]{3,6}$/i.test(d.acc)?d.acc:'#111',sk:clamp(+d.sk||0.93,0.7,1.05)}));
- else{const hum=attract?[]:players;order=aiCars(attract?11:S.ai,attract?0.93:SKILL[S.diff],new Set(hum.map(p=>SLOT[p.slot].n)));
-  let at=Math.floor(order.length/2);hum.forEach(p=>{const s=SLOT[p.slot];order.splice(at++,0,{k:'h',name:s.name,num:s.n,col:s.c,acc:'#111',hp:p})})}
+ else{const hum=attract?[]:players;order=aiCars(attract?11:Math.min(aiN(),MAXCARS-hum.length),attract?0.93:SKILL[S.diff],new Set(hum.map(p=>SLOT[p.slot].n)),hum.map(p=>p.col));
+  let at=Math.floor(order.length/2);hum.forEach(p=>{const s=SLOT[p.slot];order.splice(at++,0,{k:'h',name:s.name,num:s.n,col:p.col,acc:lum(p.col)<0.3?'#fff':'#111',hp:p})})}
  const hp=[];
  order.forEach((c,k)=>{c.ix=k;c.power=c.k==='ai'?Math.min(1.02,c.sk+0.04):1;
   if(c.k==='ai')c.ai={lane:0,lt:0,pref:0,t:Math.random(),skill:c.sk,stuck:0};
-  if(spec&&c.k==='h'&&c.pid===NET.id){c.hp=NET.me;NET.me.sl={c:c.col,name:c.name}}
+  if(spec&&c.k==='h'&&c.pid===NET.id)c.hp=NET.me;
+  if(c.hp)c.hp.sl={c:c.col,name:c.name};
   const row=k>>1,col=k&1;c.idx=(N-3-row*5+N*10)%N;placeOnTrack(c,T);
   const l=(col?1:-1)*Math.min(18,T.hw-14);c.x+=T.nx[c.idx]*l;c.y+=T.ny[c.idx]*l;c.lat=l;
-  Object.assign(c,{laps:0,done:false,finT:0,lapStart:0,last:0,best:0,draft:0,scrub:0,lastHit:0,spot:0,surf:SURF.a,net:null});
+  Object.assign(c,{laps:0,done:false,finT:0,lapStart:0,last:0,best:0,draft:0,scrub:0,lastHit:0,spot:0,surf:SURF.a,net:null,wt:0,spin:0,safe:0,wk:false,quit:false});
   if(c.ai){c.ai.lane=c.ai.lt=c.ai.pref=l}
   if(c.hp){c.hp.car=c;const tch=c.hp.dev==='touch'||(c.hp.dev==='any'&&isTouch);c.hp.cam={x:c.x,y:c.y,rot:-c.h-Math.PI/2,z:1,chase:c.hp.cam?c.hp.cam.chase:true,ay:tch?0.5:0.66};c.hp.eng=c.hp.eng||engine();hp.push(c.hp)}});
- R={T,cars:order,byIx:order.slice(),hp,attract,online:!!spec,pauseOv:false,t:0,cd:attract?0:3.6,raceT:0,endT:-1,sparks:[],order:order.slice(),laps:S.laps};
+ R={T,cars:order,byIx:order.slice(),hp,attract,online:!!spec,race:race||0,wrecks:!attract&&(spec?spec.wrecks===true:S.wrecks==='On'),smoke:[],pauseOv:false,t:0,cd:attract?0:3.6,raceT:0,endT:-1,sparks:[],order:order.slice(),laps:S.laps};
  state=attract?'lobby':'countdown'}
 function crossLine(c){c.laps++;if(!R)return;const t=R.raceT;
  if(c.laps>=2){c.last=t-c.lapStart;if(!c.best||c.last<c.best)c.best=c.last}
@@ -408,17 +454,25 @@ function step(h){const T=R.T,cars=R.cars;R.t+=h;
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i],cars[j]);
  for(const s of R.sparks){s.x+=s.vx*h;s.y+=s.vy*h;s.life-=h}
  R.sparks=R.sparks.filter(s=>s.life>0);
+ if(R.wrecks){for(const c of cars)if((c.wt>0||c.wk)&&R.smoke.length<220&&Math.hypot(c.vx,c.vy)>25&&Math.random()<h*30)R.smoke.push({x:c.x+(Math.random()-0.5)*14,y:c.y+(Math.random()-0.5)*14,r:4,life:1.1});
+  for(const s of R.smoke){s.life-=h;s.r+=h*13}R.smoke=R.smoke.filter(s=>s.life>0)}
  if(!R.attract){const allH=cars.filter(c=>c.k==='h').every(c=>c.done);
   if(allH&&R.endT<0)R.endT=R.raceT;
   if(R.endT>=0&&state!=='results'&&(R.raceT-R.endT>12||cars.every(c=>c.done)))showResults()}}
 function hit(c,v){c.hits=(c.hits||0)+1;for(let k=0;k<Math.min(14,v/20);k++)R.sparks.push({x:c.x,y:c.y,vx:c.vx*0.6+(Math.random()-0.5)*160,vy:c.vy*0.6+(Math.random()-0.5)*160,life:0.25+Math.random()*0.3});
  if(c.hp){thump(v);rumble(c.hp,v/300)}}
+const WRECK_HIT=42;// closing speed, about 23 mph
 function collide(a,b){const dx0=a.x-b.x,dy0=a.y-b.y;if(dx0*dx0+dy0*dy0>900)return;const r=6.2,oa=own(a),ob=own(b);if(!oa&&!ob)return;const fa=oa?(ob?0.5:1):0,fb=ob?(oa?0.5:1):0;
  for(const sa of [-5.5,5.5])for(const sb of [-5.5,5.5]){
   const ax=a.x+Math.cos(a.h)*sa,ay=a.y+Math.sin(a.h)*sa,bx=b.x+Math.cos(b.h)*sb,by=b.y+Math.sin(b.h)*sb;
   let dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy);if(d>=2*r||d<1e-3)continue;dx/=d;dy/=d;const pen=2*r-d;
   a.x-=dx*pen*fa;a.y-=dy*pen*fa;b.x+=dx*pen*fb;b.y+=dy*pen*fb;
   const rel=(b.vx-a.vx)*dx+(b.vy-a.vy)*dy;
+  if(R.wrecks&&rel<-WRECK_HIT){// hits across the nose or tail turn a car round; straight shunts need far more speed
+   const ta=Math.sin(a.h)*sa*dx-Math.cos(a.h)*sa*dy,tb=Math.cos(b.h)*sb*dy-Math.sin(b.h)*sb*dx;
+   const va=-rel*(0.4+0.6*Math.abs(ta)/5.5),vb=-rel*(0.4+0.6*Math.abs(tb)/5.5);
+   if(oa&&va>WRECK_HIT)wreck(a,Math.abs(ta)>0.3?Math.sign(ta):Math.random()<0.5?-1:1,va);
+   if(ob&&vb>WRECK_HIT)wreck(b,Math.abs(tb)>0.3?Math.sign(tb):Math.random()<0.5?-1:1,vb)}
   if(rel<0){const j=-(1.25)*rel/2;if(oa){a.vx-=j*dx;a.vy-=j*dy;a.h+=(Math.random()-0.5)*j*0.002}if(ob){b.vx+=j*dx;b.vy+=j*dy;b.h+=(Math.random()-0.5)*j*0.002}
    if(-rel>40&&R.t-a.lastHit>0.2){a.lastHit=b.lastHit=R.t;R.sparks.push({x:(ax+bx)/2,y:(ay+by)/2,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,life:0.3});
     for(const c of [a,b])if(c.hp){rumble(c.hp,-rel/250);thump(-rel*0.7)}}}}}
@@ -446,6 +500,7 @@ function drawWorld(cam,vx,vy,vw,vh,fit){const T=R.T,P=T.P;
  for(let r=0;r<rows;r++)for(let k=0;k<2;k++){ctx.fillStyle=(r+k)&1?'#111':'#fff';ctx.fillRect(-sq+k*sq,-T.hw+r*sq,sq,Math.min(sq,T.hw*2-r*sq))}
  ctx.restore();
  for(const c of R.cars)drawCar(c,cam);
+ if(R.smoke.length){ctx.fillStyle='#d9dde3';for(const s of R.smoke){ctx.globalAlpha=Math.min(0.32,s.life*0.35);ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,TAU);ctx.fill()}ctx.globalAlpha=1}
  ctx.strokeStyle='#ffd23f';ctx.lineWidth=1.5;
  for(const s of R.sparks){ctx.globalAlpha=Math.min(1,s.life*4);ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(s.x-s.vx*0.03,s.y-s.vy*0.03);ctx.stroke()}
  ctx.globalAlpha=1;ctx.restore()}
@@ -479,7 +534,7 @@ function tower(x,y,rowH,max,me){const n=Math.min(max,R.order.length);
  txt(`LAP ${clamp(R.order[0].laps,1,R.laps)}/${R.laps}`,x+10,y+rowH*0.78,rowH*0.7,'#ffd23f');
  R.order.slice(0,n).forEach((c,i)=>{const Y=y+rowH*(i+1)+3;if(c===me||c.k==='h'){ctx.fillStyle='rgba(255,210,63,.18)';ctx.fillRect(x+3,Y,rowH*7.2-6,rowH-2)}
   txt(String(i+1),x+10+rowH*0.4,Y+rowH*0.74,rowH*0.62,'#f3f1ea','center');
-  ctx.fillStyle=c.col;ctx.fillRect(x+rowH*1.2,Y+3,rowH*1.25,rowH-8);txt(String(c.num),x+rowH*1.825,Y+rowH*0.72,rowH*0.55,c.col==='#f1f5f9'||c.col==='#facc15'||c.col==='#ffd23f'||c.col==='#a3e635'||c.col==='#22d3ee'?'#111':'#fff','center');
+  ctx.fillStyle=c.col;ctx.fillRect(x+rowH*1.2,Y+3,rowH*1.25,rowH-8);txt(String(c.num),x+rowH*1.825,Y+rowH*0.72,rowH*0.55,inkOn(c.col),'center');
   txt(c.name,x+rowH*2.7,Y+rowH*0.72,rowH*0.6,'#f3f1ea','left',600)})}
 function hud(p,vx,vy,vw,vh){const c=p.car,s=clamp(Math.min(vw,vh)/620,0.6,1.3),pos=R.order.indexOf(c)+1,sl=p.sl||SLOT[p.slot];
  ctx.save();ctx.translate(vx,vy);ctx.textBaseline='alphabetic';
@@ -487,7 +542,7 @@ function hud(p,vx,vy,vw,vh){const c=p.car,s=clamp(Math.min(vw,vh)/620,0.6,1.3),p
  ctx.fillStyle='rgba(10,11,14,.72)';rr(14*s,14*s,150*s,70*s,8*s);ctx.fill();
  ctx.fillStyle=sl.c;ctx.fillRect(14*s,14*s,8*s,70*s);
  txt('P'+pos,32*s,66*s,52*s,'#f3f1ea');txt('/'+R.cars.length,32*s+ctx.measureText('P'+pos).width+4*s,66*s,24*s,'#a3a3ad',0,600);
- txt(sl.name.toUpperCase(),34*s,104*s,16*s,sl.c,0,600);
+ txt(sl.name.toUpperCase(),34*s,104*s,16*s,lum(sl.c)<0.5?'#f3f1ea':sl.c,0,600);
  // tower in roomy views
  if(vh>560&&R.hp.length<=2&&p.dev!=='touch'&&!(p.dev==='any'&&isTouch))tower(14*s,120*s,26*s,R.hp.length===1?12:8,c);
  // minimap
@@ -513,6 +568,7 @@ function hud(p,vx,vy,vw,vh){const c=p.car,s=clamp(Math.min(vw,vh)/620,0.6,1.3),p
  if(sL){ctx.fillStyle='rgba(255,210,63,.85)';ctx.fillRect(0,vh*0.3,10*s,vh*0.4);txt('CAR LEFT',vw/2-46*s,sy,22*s,'#ffd23f','right')}
  if(sR){ctx.fillStyle='rgba(255,210,63,.85)';ctx.fillRect(vw-10*s,vh*0.3,10*s,vh*0.4);txt('CAR RIGHT',vw/2+46*s,sy,22*s,'#ffd23f','left')}
  if(c.done){ctx.fillStyle='rgba(10,11,14,.78)';ctx.fillRect(0,vh*0.38,vw,90*s);txt(`FINISHED P${pos}`,vw/2,vh*0.38+62*s,52*s,'#ffd23f','center')}
+ else if(c.wt>0)txt('SPUN OUT',vw/2,140*s,34*s,'#ffd23f','center');
  else if(c.laps===R.laps&&state==='race'){txt('WHITE FLAG · FINAL LAP',vw/2,140*s,24*s,'#f3f1ea','center')}
  ctx.restore()}
 function views(n){const h2=H/2,w2=W/2;
@@ -526,6 +582,7 @@ function render(dt){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(
  R.hp.forEach((p,i)=>{const v=vs[i];updCam(p,dt,v[3]);drawWorld(p.cam,...v);hud(p,...v)});
  if(R.hp.length===3){const v=vs[3];drawWorld(fitCam(v[2],v[3]),...v,true);ctx.save();ctx.translate(v[0],v[1]);tower(12,12,22,Math.min(10,R.cars.length),null);ctx.restore()}
  ctx.fillStyle='#0b0c0f';if(R.hp.length>=2){if(R.hp.length===2&&W>=H)ctx.fillRect(W/2-2,0,4,H);else ctx.fillRect(0,H/2-2,W,4);if(R.hp.length>2)ctx.fillRect(W/2-2,0,4,H)}
+ if(R.online&&NET.re)txt('RECONNECTING…',W/2,H*0.22,26,'#ffd23f','center');
  if(state==='countdown'||(state==='race'&&R.raceT<1.2)){const s=clamp(Math.min(W,H)/700,0.7,1.4),n=state==='race'?3:clamp(Math.floor(3.6-R.cd),0,3),w=260*s;
   ctx.fillStyle='rgba(10,11,14,.85)';rr(W/2-w/2,H/2-60*s,w,120*s,14*s);ctx.fill();
   for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(W/2+(k-1)*78*s,H/2-8*s,28*s,0,TAU);ctx.fillStyle=state==='race'?'#22c55e':k<n?'#e63946':'#3a3b42';ctx.fill()}
@@ -535,25 +592,34 @@ function render(dt){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);if(
    p.eng.g.gain.setTargetAtTime(live?(0.03+0.06*(c.inp?c.inp.gas:0.3))/Math.sqrt(R.hp.length):0,AC.currentTime,0.08)}catch(e){}}}
 
 /* ---------- menus ---------- */
-const labels={track:()=>DEFS.find(d=>d.id===S.track).name,laps:()=>S.laps,ai:()=>S.ai,diff:()=>S.diff};
+const labels={track:()=>DEFS.find(d=>d.id===S.track).name,laps:()=>S.laps,ai:()=>aiN(),diff:()=>S.diff,wrecks:()=>S.wrecks};
 function drawLobby(){for(const k in labels)$('#v-'+k).textContent=labels[k]();
  roomUI();
  $('#tdesc').textContent=DEFS.find(d=>d.id===S.track).desc;
  [...document.querySelectorAll('#rows .row')].forEach((r,i)=>r.classList.toggle('f',i===menuIdx));
  $('#slots').innerHTML=SLOT.map((s,i)=>{const p=players.find(q=>q.slot===i);
-  return p?`<div class="slot on" style="border-color:${s.c}"><b style="color:${s.c}">#${s.n} ${s.name}</b>${p.dev==='pad'?'Controller '+(p.pad+1):p.dev==='touch'?'Touch screen':p.dev==='kb-a'?'Keyboard (arrows)':'Keyboard (WASD)'}</div>`
+  return p?`<div class="slot on" data-slot="${i}" style="border-color:${p.col}"><b style="color:${lum(p.col)<0.3?'#f3f1ea':p.col}">#${s.n} ${s.name}</b>${p.dev==='pad'?'Controller '+(p.pad+1):p.dev==='touch'?'Touch screen':p.dev==='kb-a'?'Keyboard (arrows)':'Keyboard (WASD)'} · pick a car colour<div class="sws">${swatches(p.col,players.filter(q=>q!==p).map(q=>q.col))}</div></div>`
    :`<div class="slot" data-open="1"><b>Open</b>${isTouch?'Tap here to join':'Press A, Enter or Space to join'}</div>`}).join('')}
+function swatches(cur,taken){return PAL.map(([c,n])=>`<button class="sw${c===cur?' sel':''}" data-col="${c}" style="background:${c}" aria-label="${n}${c===cur?', selected':''}"${c!==cur&&taken.includes(c)?' disabled':''}></button>`).join('')}
+let savedCols=[];try{const v=JSON.parse(localStorage.getItem('threewide-cols')||'[]');if(Array.isArray(v))savedCols=v}catch(e){}
+const saveCol=(slot,c)=>{savedCols[slot]=c;try{localStorage.setItem('threewide-cols',JSON.stringify(savedCols))}catch(e){}};
+function freeCol(slot){const used=players.map(p=>p.col);return [savedCols[slot],SLOT[slot].c,...PAL.map(p=>p[0])].find(c=>isCol(c)&&!used.includes(c))}
+function setCol(p,c){if(!p||!isCol(c)||players.some(q=>q!==p&&q.col===c))return;p.col=c;saveCol(p.slot,c);drawLobby()}
+function setNetCol(c){if(!isCol(c)||NET.re||NET.players.some(p=>p.id!==NET.id&&p.col===c))return;saveCol(0,c);NET.send({t:'color',col:c})}
+const nextCol=(cur,taken)=>{const i=PAL.findIndex(p=>p[0]===cur);for(let k=1;k<=PAL.length;k++){const c=PAL[(i+k)%PAL.length][0];if(!taken.includes(c))return c}return cur};
 function rowsKeys(){return [...document.querySelectorAll('#rows .row')].map(r=>r.dataset.k)}
-function cycle(k,d){if(NET.code&&!NET.host)return;const o=OPT[k],i=o.indexOf(S[k]);S[k]=o[(i+d+o.length)%o.length];saveS();if(NET.code)NET.send({t:'settings',S:settingsMsg()});if(k==='track')newRace(true);drawLobby()}
+function cycle(k,d){if(NET.code&&(!NET.host||NET.re))return;
+ if(k==='ai'){const o=aiOpts(),v=aiN();S.ai=d>0?(o.find(x=>x>v)??o[0]):([...o].reverse().find(x=>x<v)??o[o.length-1])}
+ else{const o=OPT[k],i=o.indexOf(S[k]);S[k]=o[(i+d+o.length)%o.length]}saveS();if(NET.code)NET.send({t:'settings',S:settingsMsg()});if(k==='track')newRace(true);drawLobby()}
 function join(src){if(players.length>=4||players.some(p=>p.src===src))return false;const used=players.map(p=>p.slot);const slot=[0,1,2,3].find(i=>!used.includes(i));
- players.push({src,dev:src.startsWith('pad')?'pad':src,pad:src.startsWith('pad')?+src.slice(3):-1,slot});drawLobby();return true}
+ players.push({src,dev:src.startsWith('pad')?'pad':src,pad:src.startsWith('pad')?+src.slice(3):-1,slot,col:freeCol(slot),jt:performance.now()});drawLobby();return true}
 function leave(src){const i=src==='kb'?players.map(p=>p.dev!=='pad').lastIndexOf(true):players.findIndex(p=>p.src===src);if(i>=0){const p=players[i];if(p.eng)try{p.eng.g.gain.value=0;p.eng.o1.stop();p.eng.o2.stop()}catch(e){}players.splice(i,1);drawLobby()}}
 function startRace(){if(!players.length)return;setOv(null);newRace(false)}
 function setOv(id){for(const o of ['#lobby','#ov-pause','#ov-res'])$(o).classList.toggle('on',o===id)}
-function showResults(){state='results';computeOrder();const ord=R.order,win=ord[0];
+function showResults(){state='results';if(R.online)NET.send({t:'over'});computeOrder();const ord=R.order,win=ord[0];
  R.pauseOv=false;$('#res-h').textContent=win.k==='h'?`${win.name.toUpperCase()} WINS!`:'CHECKERED FLAG';
  const rows=ord.map((c,i)=>{const dn=win.laps-c.laps,tm=c.done?(i?'+'+(c.finT-win.finT).toFixed(2):fmt(c.finT)):dn>0?`${dn} lap${dn>1?'s':''} down`:'Running';
-  return `<tr class="${c.hp?'me':''}"><td class="n">${i+1}</td><td><span class="num" style="background:${c.col};color:${['#f1f5f9','#facc15','#ffd23f','#a3e635','#22d3ee'].includes(c.col)?'#111':'#fff'}">${c.num}</span></td><td>${esc(c.name)}</td><td>${tm}</td><td>${fmt(c.best)}</td></tr>`});
+  return `<tr class="${c.hp?'me':''}"><td class="n">${i+1}</td><td><span class="num" style="background:${c.col};color:${inkOn(c.col)}">${c.num}</span></td><td>${esc(c.name)}</td><td>${tm}</td><td>${fmt(c.best)}</td></tr>`});
  $('#res-b').innerHTML=rows.join('');rIdx=0;$('#rmenu [data-k=lobby]').textContent=R.online?'Back to room':'Back to lobby';menuK('#rmenu',rk()[0]);setOv('#ov-res');
  for(const p of R.hp)if(p.eng)try{p.eng.g.gain.value=0}catch(e){}}
 function menuHL(sel,i){[...document.querySelectorAll(sel+' .row')].forEach((r,k)=>r.classList.toggle('f',k===i))}
@@ -567,6 +633,7 @@ function openPause(){pIdx=0;$('#pmenu [data-k=quit]').textContent=R.online?'Leav
 function handle(){while(evq.length){const e=evq.shift();
  if(state==='lobby'){const ks=rowsKeys(),k=ks[menuIdx];
   if(NET.code){
+   if(e.t==='cam'){const me=NET.players.find(p=>p.id===NET.id);if(me)setNetCol(nextCol(me.col,NET.players.filter(p=>p!==me).map(p=>p.col)));continue}
    if(e.t==='start'||(e.t==='ok'&&k==='go'))startOnline();else if(e.t==='ok')cycle(k,1);
    else if(e.t==='up'){menuIdx=(menuIdx+ks.length-1)%ks.length;drawLobby()}else if(e.t==='down'){menuIdx=(menuIdx+1)%ks.length;drawLobby()}
    else if((e.t==='left'||e.t==='right')&&k!=='go')cycle(k,e.t==='left'?-1:1);continue}
@@ -574,6 +641,7 @@ function handle(){while(evq.length){const e=evq.shift();
   if(e.t==='ok'){if(!joined&&e.src!=='kb'){join(e.src)}else if(k==='go')startRace();else cycle(k,1)}
   else if(e.t==='start'){if(!players.some(p=>p.src===e.src))join(e.src);startRace()}
   else if(e.t==='back'){leave(e.src)}
+  else if(e.t==='cam'){const p=players.find(q=>q.src===e.src);if(p&&performance.now()-p.jt>150)setCol(p,nextCol(p.col,players.filter(q=>q!==p).map(q=>q.col)))}
   else if(e.t==='up'){menuIdx=(menuIdx+ks.length-1)%ks.length;drawLobby()}
   else if(e.t==='down'){menuIdx=(menuIdx+1)%ks.length;drawLobby()}
   else if((e.t==='left'||e.t==='right')&&k!=='go')cycle(k,e.t==='left'?-1:1)}
@@ -603,13 +671,14 @@ function padStatus(){const el=$('#padst');if(!el)return;const ps=[...pads()].fil
 setInterval(padStatus,500);padStatus();
 addEventListener('gamepaddisconnected',padStatus);
 /* ---------- touch ---------- */
-const TC={steer:0,gas:0,brake:0,id:null,x0:0};
+const TC={steer:0,gas:0,brake:0,id:null};
+// The bar has a fixed centre: where you touch it is where the wheel goes. RANGE is centre to full lock.
 const ST=$('#steer'),KN=$('#knob'),RL=$('#rail'),RANGE=130;
-ST.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();TC.id=e.pointerId;TC.x0=e.clientX;try{ST.setPointerCapture(e.pointerId)}catch(_){}
- const r=ST.getBoundingClientRect();KN.style.display=RL.style.display='block';RL.style.left=(e.clientX-r.left-RANGE)+'px';RL.style.width=RANGE*2+'px';RL.style.top=(e.clientY-r.top)+'px';KN.style.top=(e.clientY-r.top)+'px';KN.style.left=(e.clientX-r.left)+'px';ST.querySelector('.hint').style.display='none'});
-ST.addEventListener('pointermove',e=>{if(e.pointerId!==TC.id)return;const r=ST.getBoundingClientRect(),d=clamp((e.clientX-TC.x0)/RANGE,-1,1);TC.steer=Math.sign(d)*Math.abs(d)**1.8;KN.style.left=(TC.x0-r.left+d*RANGE)+'px'});
-const stEnd=e=>{if(e.pointerId!==TC.id)return;TC.id=null;TC.steer=0;KN.style.display=RL.style.display='none'};
-['pointerup','pointercancel'].forEach(t=>ST.addEventListener(t,stEnd));
+function steerTo(x){const r=RL.getBoundingClientRect(),d=clamp((x-(r.left+r.width/2))/RANGE,-1,1);TC.steer=Math.sign(d)*Math.abs(d)**1.8;KN.style.transform=`translateX(${d*RANGE}px)`}
+function steerOff(){TC.id=null;TC.steer=0;KN.style.transform='';KN.classList.remove('dn')}
+ST.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();TC.id=e.pointerId;try{ST.setPointerCapture(e.pointerId)}catch(_){}KN.classList.add('dn');steerTo(e.clientX)});
+ST.addEventListener('pointermove',e=>{if(e.pointerId===TC.id)steerTo(e.clientX)});
+['pointerup','pointercancel'].forEach(t=>ST.addEventListener(t,e=>{if(e.pointerId===TC.id)steerOff()}));
 function pedal(el,k){const on=e=>{e.preventDefault();audioOn();TC[k]=1;el.classList.add('dn');try{el.setPointerCapture(e.pointerId)}catch(_){}},off=()=>{TC[k]=0;el.classList.remove('dn')};
  el.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,off))}
 pedal($('#gas'),'gas');pedal($('#brk'),'brake');
@@ -617,12 +686,18 @@ $('#tp').addEventListener('pointerdown',e=>{e.preventDefault();evq.push({t:'paus
 $('#tc').addEventListener('pointerdown',e=>{e.preventDefault();evq.push({t:'cam',src:'touch'})});
 $('#tr').addEventListener('pointerdown',e=>{e.preventDefault();evq.push({t:'reset',src:'touch'})});
 $('#slots').addEventListener('click',e=>{const sl=e.target.closest('.slot');if(!sl)return;audioOn();
+ const sw=e.target.closest('.sw');if(sw){setCol(players.find(p=>p.slot===+sl.dataset.slot),sw.dataset.col);return}
  const src=isTouch?'touch':'kb-a';if(sl.dataset.open&&!players.some(p=>p.src===src))join(src)});
 cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-function touchUI(){const on=(state==='race'||state==='countdown')&&R&&!R.pauseOv&&R.hp.some(p=>p.dev==='touch'||(p.dev==='any'&&isTouch));$('#touch').classList.toggle('on',!!on);if(!on){TC.gas=TC.brake=0}}
+function touchUI(){const on=(state==='race'||state==='countdown')&&R&&!R.pauseOv&&R.hp.some(p=>p.dev==='touch'||(p.dev==='any'&&isTouch));$('#touch').classList.toggle('on',!!on);if(!on){TC.gas=TC.brake=0;if(TC.id!==null)steerOff()}}
 /* ---------- online ---------- */
 const NET={ws:null,id:null,code:null,host:false,hostId:null,players:[],tx:0,me:{src:'any',dev:'any'},
  send(o){try{if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(o))}catch(e){}}};
+const RETRY_MS=5*60*1000;// matches how long the server holds a spot
+const ses=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}return null};
+// Identifies this browser tab to the server, so it can give the same spot back after a dropped connection.
+const TOKEN=(()=>{let t=ses('threewide-token');if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');ses('threewide-token',t)}return t})();
+const joinMsg=(t,x)=>({t,name:nameNow(),token:TOKEN,col:savedCols[0],...x});
 function own(c){return !R||!R.online||(c.k==='ai'?NET.host:c.pid===NET.id)}
 const ZERO={steer:0,gas:0,brake:0};
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -637,59 +712,88 @@ function netOpen(then){
  if(!/^https?:$/.test(location.protocol)){omsg(NOSRV,true);return}
  omsg('Connecting… (a sleeping server can take up to a minute to wake)');
  let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){omsg(NOSRV,true);return}
- NET.ws=ws;let opened=false;
- ws.onopen=()=>{opened=true;omsg('');then()};
- ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}if(m&&typeof m.t==='string')onNet(m)};
- ws.onerror=()=>{if(!opened)omsg(NOSRV,true)};
- ws.onclose=()=>{const was=!!NET.code;if(NET.ws===ws)NET.ws=null;NET.code=null;NET.host=false;NET.players=[];
-  if(was){if(R&&R.online){NET.code=null;state='lobby';newRace(true);setOv('#lobby')}drawLobby();omsg('Disconnected from the online room.',true)}}}
+ let opened=false;wire(ws,()=>{opened=true;omsg('');then()});
+ ws.onerror=()=>{if(!opened&&NET.ws===ws)omsg(NOSRV,true)}}
+function wire(ws,onopen){NET.ws=ws;ws.onopen=()=>{if(NET.ws===ws)onopen()};
+ ws.onmessage=e=>{if(NET.ws!==ws)return;let m;try{m=JSON.parse(e.data)}catch(_){return}if(m&&typeof m.t==='string')onNet(m)};
+ ws.onclose=()=>{if(NET.ws!==ws)return;NET.ws=null;if(NET.code)netLost()}}
+// The connection dropped while in a room. Keep the room (and any race) on screen and get back in.
+function dropWs(){const w=NET.ws;NET.ws=null;if(w)try{w.close()}catch(e){}}
+function netLost(){dropWs();clearTimeout(NET.pt);NET.chk=false;
+ if(!NET.re){NET.re=true;NET.reT=Date.now();NET.tries=0}
+ clearTimeout(NET.rt);
+ if(Date.now()-NET.reT>RETRY_MS){netGone('Could not get back to the online room.');return}
+ NET.rt=setTimeout(netRetry,[100,1000,2000,4000][NET.tries++]||5000);drawLobby()}
+function netRetry(){if(!NET.re||!NET.code)return;dropWs();clearTimeout(NET.rt);
+ let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){netLost();return}
+ wire(ws,()=>NET.send(joinMsg('join',{code:NET.code,resume:true,owner:NET.host})));
+ NET.rt=setTimeout(netLost,20000)}
+// Ask the server for an answer. A phone can keep showing a connection that died in the background.
+function netCheck(loud){if(!NET.code||NET.re)return;if(!NET.ws||NET.ws.readyState!==1){netLost();return}
+ if(loud){NET.chk=true;drawLobby()}
+ clearTimeout(NET.pt);NET.send({t:'ping'});NET.pt=setTimeout(netLost,loud?3000:8000)}
+function netWake(){if(document.hidden||!NET.code)return;if(NET.re){NET.reT=Date.now();NET.tries=0;netRetry()}else netCheck(true)}
+document.addEventListener('visibilitychange',netWake);addEventListener('pageshow',e=>{if(e.persisted)netWake()});addEventListener('online',netWake);
+setInterval(()=>{if(!document.hidden&&!NET.chk)netCheck(false)},15000);
+function netGone(msg){clearTimeout(NET.rt);clearTimeout(NET.pt);NET.code=null;NET.host=false;NET.re=NET.chk=false;NET.players=[];ses('threewide-room',null);menuIdx=0;
+ if(R&&R.online)toLobby();else drawLobby();omsg(msg||'',!!msg)}
 function nameNow(){myName=($('#nm').value||'').trim().slice(0,14)||myName;try{localStorage.setItem('threewide-name',myName)}catch(e){}return myName}
-function doJoin(){audioOn();const c=($('#cd').value||'').trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){omsg('Type the 4-letter code from the host.',true);return}const n=nameNow();netOpen(()=>NET.send({t:'join',code:c,name:n}))}
-$('#b-create').addEventListener('click',()=>{audioOn();const n=nameNow();netOpen(()=>NET.send({t:'create',name:n}))});
+function doJoin(){audioOn();const c=($('#cd').value||'').trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c)){omsg('Type the 4-letter code from the host.',true);return}netOpen(()=>NET.send(joinMsg('join',{code:c})))}
+$('#b-create').addEventListener('click',()=>{audioOn();netOpen(()=>NET.send(joinMsg('create')))});
 $('#b-join').addEventListener('click',doJoin);
-$('#b-leave').addEventListener('click',()=>{NET.send({t:'leave'});NET.code=null;NET.host=false;NET.players=[];menuIdx=0;drawLobby()});
+$('#b-leave').addEventListener('click',()=>{NET.send({t:'leave'});netGone()});
+$('#rcols').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setNetCol(b.dataset.col)});
+if(navigator.share){$('#b-share').style.display='';$('#b-share').addEventListener('click',()=>{navigator.share({title:'Three Wide',text:`Race me in Three Wide. Code: ${NET.code}`,url:$('#rlink').value}).catch(()=>{})})}
 $('#b-copy').addEventListener('click',()=>{const t=$('#rlink').value;try{navigator.clipboard.writeText(t).then(()=>{$('#b-copy').textContent='Copied'},()=>{$('#rlink').select()})}catch(e){$('#rlink').select()}setTimeout(()=>$('#b-copy').textContent='Copy',1500)});
-function settingsMsg(){return {track:S.track,laps:S.laps,ai:S.ai,diff:S.diff}}
-function applyS(x){if(!x)return;const tr=S.track;for(const k of ['track','laps','ai','diff'])if(OPT[k].includes(x[k]))S[k]=x[k];if(S.track!==tr&&state==='lobby')newRace(true);drawLobby()}
+function settingsMsg(){return {track:S.track,laps:S.laps,ai:S.ai,diff:S.diff,wrecks:S.wrecks}}
+function applyS(x){if(!x)return;const tr=S.track;for(const k of ['track','laps','diff','wrecks'])if(OPT[k].includes(x[k]))S[k]=x[k];if(Number.isInteger(x.ai))S.ai=clamp(x.ai,0,MAXCARS-1);if(S.track!==tr&&state==='lobby')newRace(true);drawLobby()}
 function roomUI(){$('#side').classList.toggle('inroom',!!NET.code);
- const go=$('#rows .go');go.textContent=NET.code?(NET.host?'START ONLINE RACE':'WAITING FOR HOST'):'START RACE';
+ const go=$('#rows .go');go.textContent=NET.re?'RECONNECTING…':NET.chk?'CHECKING CONNECTION…':NET.code?(NET.host?'START ONLINE RACE':'WAITING FOR HOST'):'START RACE';
  if(!NET.code)return;$('#rcode').textContent=NET.code;$('#rlink').value=location.origin+location.pathname+'?room='+NET.code;
  const box=$('#rplayers');box.textContent='';
- NET.players.forEach((p,i)=>{const d=document.createElement('div');d.className='rp';const sw=document.createElement('i');sw.style.background=OCOL[i]||'#888';
-  const b=document.createElement('b');b.textContent=p.name;const em=document.createElement('em');em.textContent=[p.id===NET.hostId?'Host':'',p.id===NET.id?'You':''].filter(Boolean).join(' · ');
+ NET.players.forEach(p=>{const d=document.createElement('div');d.className='rp'+(p.away?' away':'');const sw=document.createElement('i');sw.style.background=isCol(p.col)?p.col:'#888';
+  const b=document.createElement('b');b.textContent=p.name;const em=document.createElement('em');em.textContent=[p.id===NET.hostId?'Host':'',p.id===NET.id?'You':'',p.away?'Reconnecting…':''].filter(Boolean).join(' · ');
   d.append(sw,b,em);box.append(d)});
- $('#rnote').textContent=NET.host?'You are the host: pick the track and settings, then start the race. Your device also drives the AI cars.':'The host picks the track and starts the race. Settings above follow the host.'}
+ const me=NET.players.find(p=>p.id===NET.id);$('#rcols').innerHTML=swatches(me&&me.col,NET.players.map(p=>p.col));
+ $('#rnote').textContent=NET.re?'Connection lost. Getting you back into the room…':NET.host?'You are the host: pick the track and settings, then start the race. Your device also drives the AI cars.':'The host picks the track and starts the race. Settings above follow the host.'}
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
-const pack=c=>[r1(c.x),r1(c.y),r3(c.h),r1(c.vx),r1(c.vy),r1(c.spd),c.laps,c.idx,c.done?1:0,r2(c.finT),r2(c.best),r2(c.last)];
+const pack=c=>[r1(c.x),r1(c.y),r3(c.h),r1(c.vx),r1(c.vy),r1(c.spd),c.laps,c.idx,c.done?1:0,r2(c.finT),r2(c.best),r2(c.last),c.wt>0?1:0];
 function unpack(c,d){if(!Array.isArray(d)||d.length<12)return;const v=d.map(x=>+x||0),n=c.net||(c.net={});
  n.x=v[0];n.y=v[1];n.h=v[2];n.vx=v[3];n.vy=v[4];n.spd=v[5];n.age=0;c.laps=v[6]|0;c.idx=clamp(v[7]|0,0,R.T.N-1);
- if(v[8]&&!c.done){c.done=true;c.finT=v[9]}c.best=v[10];c.last=v[11]}
+ if(v[8]&&!c.done){c.done=true;c.finT=v[9]}c.best=v[10];c.last=v[11];c.wk=!!v[12]}
 function netFollow(c,h){const n=c.net;if(!n)return;n.age=Math.min(n.age+h,0.5);
  const tx=n.x+n.vx*n.age,ty=n.y+n.vy*n.age,k=Math.min(1,h*12);
  if(Math.hypot(tx-c.x,ty-c.y)>200){c.x=tx;c.y=ty;c.h=n.h}else{c.x+=(tx-c.x)*k;c.y+=(ty-c.y)*k;c.h+=angDiff(n.h,c.h)*k}
  c.vx=n.vx;c.vy=n.vy;c.spd=n.spd;const T=R.T,i=c.idx;c.lat=(c.x-T.px[i])*T.nx[i]+(c.y-T.py[i])*T.ny[i]}
 function onNet(m){
- if(m.t==='room'){NET.code=m.code;NET.id=m.you;if(m.settings)applyS(m.settings);menuIdx=Math.max(0,rowsKeys().indexOf('go'));omsg('');drawLobby()}
+ if(m.t==='pong'){clearTimeout(NET.pt);if(NET.chk){NET.chk=false;drawLobby()}}
+ else if(m.t==='replaced'){NET.ws=null;netGone('This race was opened in another tab.')}
+ else if(m.t==='room'){clearTimeout(NET.rt);const was=NET.re&&NET.host;NET.code=m.code;NET.id=m.you;NET.re=NET.chk=false;ses('threewide-room',m.code);
+  if(R&&R.online){if(R.race!==m.race||!m.racing&&state!=='results')toLobby()}else if(m.racing)NET.send({t:'leftrace'});// back after a reload: the old race is gone
+  if(m.settings)applyS(m.settings);else if(was)NET.send({t:'settings',S:settingsMsg()});menuIdx=Math.max(0,rowsKeys().indexOf('go'));omsg('');drawLobby()}
  else if(m.t==='players'){NET.players=Array.isArray(m.players)?m.players:[];NET.hostId=m.host;const was=NET.host;NET.host=m.host===NET.id;
-  if(NET.host&&!was)NET.send({t:'settings',S:settingsMsg()});
-  if(R&&R.online){const ids=new Set(NET.players.map(p=>p.id));R.cars=R.cars.filter(c=>!(c.k==='h'&&!ids.has(c.pid)))}
+  if(NET.host&&!was){NET.send({t:'settings',S:settingsMsg()});if(R&&R.online)for(const c of R.cars)if(c.ai)c.ai.lane=c.ai.lt=clamp(c.lat,-R.T.hw+14,R.T.hw-14)}
+  if(R&&R.online){const here=new Set(NET.players.filter(p=>!p.away).map(p=>p.id));R.cars=R.byIx.filter(c=>c.k!=='h'||c.pid===NET.id||(!c.quit&&here.has(c.pid)))}
   if(state==='results')menuK('#rmenu',rk()[0]);drawLobby()}
  else if(m.t==='settings'){if(!NET.host)applyS(m.S)}
- else if(m.t==='start'){if(m.spec&&Array.isArray(m.spec.cars)){newRace(false,m.spec);setOv(null)}}
+ else if(m.t==='start'){if(m.spec&&Array.isArray(m.spec.cars)){newRace(false,m.spec,m.race|0);setOv(null)}}
  else if(m.t==='st'){if(!R||!R.online)return;const c=R.cars.find(x=>x.pid===m.id);if(c&&!own(c))unpack(c,m.d)}
  else if(m.t==='ai'){if(!R||!R.online||NET.host||!Array.isArray(m.d))return;for(const a of m.d){const c=Array.isArray(a)&&R.byIx[a[0]|0];if(c&&c.k==='ai')unpack(c,a.slice(1))}}
- else if(m.t==='left'){if(R&&R.online)R.cars=R.cars.filter(c=>c.pid!==m.id)}
- else if(m.t==='err'){omsg(String(m.m||'Something went wrong.'),true)}}
-function startOnline(){if(!NET.host||!NET.code)return;const ps=NET.players.slice(0,8);
- const hum=ps.map((p,i)=>({k:'h',pid:p.id,name:p.name,num:ONUM[i],col:OCOL[i],acc:'#111'}));
- const cars=aiCars(S.ai,SKILL[S.diff],new Set(ONUM));let at=Math.floor(cars.length/2);hum.forEach(h=>cars.splice(at++,0,h));
- NET.send({t:'start',spec:{track:S.track,laps:S.laps,cars}})}
+ else if(m.t==='left'){if(R&&R.online){for(const c of R.byIx)if(c.pid===m.id)c.quit=true;}if(R&&R.online)R.cars=R.cars.filter(c=>c.pid!==m.id)}
+ else if(m.t==='err'){if(NET.re)netGone(String(m.m||'Could not rejoin.'));else omsg(String(m.m||'Something went wrong.'),true)}}
+function startOnline(){if(!NET.host||!NET.code||NET.re||NET.chk)return;const ps=NET.players.filter(p=>!p.away).slice(0,8);
+ const hum=ps.map((p,i)=>({k:'h',pid:p.id,name:p.name,num:ONUM[i],col:p.col,acc:lum(p.col)<0.3?'#fff':'#111'}));
+ const cars=aiCars(Math.min(aiN(),MAXCARS-ps.length),SKILL[S.diff],new Set(ONUM),ps.map(p=>p.col));let at=Math.floor(cars.length/2);hum.forEach(h=>cars.splice(at++,0,h));
+ NET.send({t:'start',spec:{track:S.track,laps:S.laps,wrecks:S.wrecks==='On',cars}})}
 function netTick(dt){if(!R||!R.online||!NET.code||!(state==='race'||state==='countdown'||state==='results'))return;
  NET.tx+=dt;if(NET.tx<0.05)return;NET.tx=0;
  const me=R.hp[0]&&R.hp[0].car;if(me&&R.cars.includes(me))NET.send({t:'st',d:pack(me)});
  if(NET.host)NET.send({t:'ai',d:R.cars.filter(c=>c.k==='ai').map(c=>[c.ix,...pack(c)])})}
 /* ---------- loop ---------- */
-newRace(true);drawLobby();
+newRace(true);
+{// phones often reload a tab that was in the background: go back to the room it was in
+ const c=ses('threewide-room'),q=$('#cd').value;if(c&&/^https?:$/.test(location.protocol)&&(!q||q===c)){NET.code=c;NET.re=true;NET.reT=Date.now();NET.tries=0;netRetry()}}
+drawLobby();
 let last=performance.now(),acc=0;
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
  pollPads(dt);handle();
