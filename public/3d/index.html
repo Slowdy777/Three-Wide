@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Three Wide 3D</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="./assets/index-D1ajKWvB.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D-cs74ge.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div class="card tl"><b id="h-track"></b><span id="h-view"></span></div>
+  <div class="card bl"><b id="h-mph">0</b> <span>MPH</span><em id="h-off">OFF TRACK</em></div>
+  <div id="draft">DRAFT<div><i></i></div></div>
+  <div id="tower" hidden></div>
+  <div id="sl" class="side"><b>CAR LEFT</b></div><div id="sr" class="side"><b>CAR RIGHT</b></div>
+  <div id="closing">CAR CLOSING BEHIND</div>
+  <div class="card br"><b id="h-lap"></b><span id="h-times"></span></div>
+  <div id="msg"></div>
+  <div id="lights"><div><i></i><i></i><i></i></div><p></p></div>
+  <canvas id="map" aria-label="Track map"></canvas>
+  <div id="keys"><span id="spinkey">Spin <kbd>X</kbd> or <kbd>B</kbd> · </span>Camera <kbd>C</kbd> or <kbd>Y</kbd> · Look back <kbd>Space</kbd> or <kbd>RB</kbd> · Reset <kbd>R</kbd> or <kbd>Back</kbd> · Menu <kbd>Esc</kbd> or <kbd>Start</kbd></div>
+</div>
+<div id="touch" hidden>
+  <div id="steer"><div id="rail"><span>LEFT</span><span>RIGHT</span></div><div id="knob"></div></div>
+  <div class="ped" id="brk">BRAKE</div><div class="ped" id="gas">GAS</div>
+  <div id="tbar"><div class="tb" id="t-menu">Menu</div><div class="tb" id="t-cam">Cam</div><div class="tb" id="t-look">Look back</div><div class="tb" id="t-reset">Reset</div></div>
+</div>
+<div id="menu">
+  <div id="brand"><a id="home" href="../">‹ Choose Classic or 3D</a><h1>THREE WIDE <span>3D</span></h1><p>Race up to 39 cars, or have the track to yourself.</p></div>
+  <div id="side">
+    <div id="rows">
+      <div class="row" data-k="track"><span>Track</span><span class="pick"><button data-d="-1" aria-label="Previous track">‹</button><b id="v-track"></b><button data-d="1" aria-label="Next track">›</button></span></div>
+      <p id="tdesc"></p>
+      <div class="row" data-k="laps"><span>Laps</span><span class="pick"><button data-d="-1" aria-label="Fewer laps">‹</button><b id="v-laps"></b><button data-d="1" aria-label="More laps">›</button></span></div>
+      <div class="row" data-k="cars"><span>Other cars</span><span class="pick"><button data-d="-1" aria-label="Fewer cars">‹</button><b id="v-cars"></b><button data-d="1" aria-label="More cars">›</button></span></div>
+      <div class="row" data-k="level"><span>Difficulty</span><span class="pick"><button data-d="-1" aria-label="Easier">‹</button><b id="v-level"></b><button data-d="1" aria-label="Harder">›</button></span></div>
+      <div class="row tall" data-k="color"><span>Car color</span><div class="sws"></div></div>
+      <button class="row go" data-k="go">DRIVE</button>
+      <button class="row" data-k="restart" hidden>Restart from the grid</button>
+      <button class="row" data-k="leave" hidden>Leave race</button>
+    </div>
+    <div id="onlineBox">
+      <h2>Race friends online</h2>
+      <div class="ol"><input id="nm" maxlength="14" placeholder="Your name" aria-label="Your name" autocomplete="off"><button class="btn" id="b-create">Create race</button></div>
+      <div class="ol"><input id="cd" maxlength="4" placeholder="Code" aria-label="Race code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" id="b-join">Join race</button></div>
+      <p id="omsg" class="small" role="status"></p>
+    </div>
+    <div id="roomBox" hidden>
+      <h2>Online room</h2>
+      <div id="rcode"></div>
+      <p class="small">Friends open this website and type the code. Or send them the link:</p>
+      <div class="ol"><input id="rlink" readonly aria-label="Link to this room"><button class="btn" id="b-copy">Copy</button><button class="btn" id="b-share" hidden>Share</button></div>
+      <div id="rplayers"></div>
+      <p class="small" id="rnote"></p>
+      <button class="btn ghost" id="b-leave">Leave room</button>
+    </div>
+    <p id="padst"></p>
+    <p id="turnit">Turn your phone sideways for the best view.</p>
+    <div id="help">
+      <h2>Controls</h2>
+      <table>
+        <tr><th></th><th>Controller</th><th>Keyboard</th></tr>
+        <tr><td>Gas</td><td>RT</td><td>↑ or W</td></tr>
+        <tr><td>Brake, reverse</td><td>LT</td><td>↓ or S</td></tr>
+        <tr><td>Steer</td><td>Left stick</td><td>← → or A D</td></tr>
+        <tr><td>Change camera</td><td>Y</td><td>C or /</td></tr>
+        <tr><td>Look back (hold)</td><td>RB</td><td>Space</td></tr>
+        <tr><td>Sound on or off</td><td></td><td>M</td></tr>
+        <tr class="hi"><td>Spin the car (test)</td><td>B</td><td>X</td></tr>
+        <tr><td>Put car back on track</td><td>Back</td><td>R or .</td></tr>
+        <tr><td>Menu</td><td>Start</td><td>Esc</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+<div id="results" hidden><div class="box"><h1 id="r-title">CHECKERED FLAG</h1><p id="r-sub"></p><div class="nums"><div><span>Total time</span><b id="r-time"></b></div><div><span>Best lap</span><b id="r-best"></b></div></div><div class="tbl"><table id="r-table" hidden></table></div><button class="row" data-k="restart">Run again</button><button class="row" data-k="lobby">Back to lobby</button></div></div>
+</body>
+</html>

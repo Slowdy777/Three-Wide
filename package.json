@@ -1,7 +1,7 @@
 {
   "name": "three-wide",
-  "version": "1.0.0",
-  "description": "Three Wide: stock car racing in the browser, with online rooms",
+  "version": "2.0.0",
+  "description": "Three Wide: stock car racing in the browser, Classic and 3D, with online rooms",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

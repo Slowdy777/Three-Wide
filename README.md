@@ -4,8 +4,10 @@ Stock car racing in the browser. Race on one screen with up to 4 controllers, or
 
 ## What's in here
 
-- `public/index.html`: the whole game
-- `server.js`: the online server (serves the game and links players in a room)
+- `public/index.html`: the start page, where you choose Classic or 3D
+- `public/classic/index.html`: the whole Classic game
+- `public/3d/`: the finished 3D game (made by its own project, so don't edit it here)
+- `server.js`: the online server (serves the games and links players in a room)
 - `package.json`, `render.yaml`: settings so Render knows how to run it
 
 ## Put it online (one time)
@@ -30,4 +32,4 @@ The free server sleeps after about 15 minutes with nobody playing. The first vis
 
 ## Updating the game later
 
-In GitHub, open the `public` folder, click **Add file** > **Upload files**, drop in the new `index.html` and commit. Render updates the site by itself in a couple of minutes.
+For Classic: in GitHub, open the `public/classic` folder, click **Add file** > **Upload files**, drop in the new `index.html` and commit. Don't put it in `public` itself, because that is the start page now. Render updates the site by itself in a couple of minutes.
