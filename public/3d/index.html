@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/index-D1ajKWvB.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D-cs74ge.css">
+  <script type="module" crossorigin src="./assets/index-blJdto10.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BJOB627S.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -26,6 +26,7 @@
   <canvas id="map" aria-label="Track map"></canvas>
   <div id="keys"><span id="spinkey">Spin <kbd>X</kbd> or <kbd>B</kbd> · </span>Camera <kbd>C</kbd> or <kbd>Y</kbd> · Look back <kbd>Space</kbd> or <kbd>RB</kbd> · Reset <kbd>R</kbd> or <kbd>Back</kbd> · Menu <kbd>Esc</kbd> or <kbd>Start</kbd></div>
 </div>
+<div id="split" hidden></div>
 <div id="touch" hidden>
   <div id="steer"><div id="rail"><span>LEFT</span><span>RIGHT</span></div><div id="knob"></div></div>
   <div class="ped" id="brk">BRAKE</div><div class="ped" id="gas">GAS</div>
@@ -40,6 +41,9 @@
       <div class="row" data-k="laps"><span>Laps</span><span class="pick"><button data-d="-1" aria-label="Fewer laps">‹</button><b id="v-laps"></b><button data-d="1" aria-label="More laps">›</button></span></div>
       <div class="row" data-k="cars"><span>Other cars</span><span class="pick"><button data-d="-1" aria-label="Fewer cars">‹</button><b id="v-cars"></b><button data-d="1" aria-label="More cars">›</button></span></div>
       <div class="row" data-k="level"><span>Difficulty</span><span class="pick"><button data-d="-1" aria-label="Easier">‹</button><b id="v-level"></b><button data-d="1" aria-label="Harder">›</button></span></div>
+      <div class="row" data-k="players"><span>Players here</span><span class="pick"><button data-d="-1" aria-label="Fewer players">‹</button><b id="v-players">1</b><button data-d="1" aria-label="More players">›</button></span></div>
+      <div id="slots" hidden></div>
+      <div class="row" data-k="split" hidden><span>Screen split</span><span class="pick"><button data-d="-1" aria-label="Change the split">‹</button><b id="v-split"></b><button data-d="1" aria-label="Change the split">›</button></span></div>
       <div class="row tall" data-k="color"><span>Car color</span><div class="sws"></div></div>
       <button class="row go" data-k="go">DRIVE</button>
       <button class="row" data-k="restart" hidden>Restart from the grid</button>
@@ -70,7 +74,7 @@
         <tr><td>Brake, reverse</td><td>LT</td><td>↓ or S</td></tr>
         <tr><td>Steer</td><td>Left stick</td><td>← → or A D</td></tr>
         <tr><td>Change camera</td><td>Y</td><td>C or /</td></tr>
-        <tr><td>Look back (hold)</td><td>RB</td><td>Space</td></tr>
+        <tr><td>Look back (hold)</td><td>RB</td><td>Space or ,</td></tr>
         <tr><td>Sound on or off</td><td></td><td>M</td></tr>
         <tr class="hi"><td>Spin the car (test)</td><td>B</td><td>X</td></tr>
         <tr><td>Put car back on track</td><td>Back</td><td>R or .</td></tr>
